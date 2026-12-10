@@ -1,0 +1,190 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Student Submissions</h2>
+            <p class="text-muted">
+                Review and evaluate assignments submitted by students.
+            </p>
+        </div>
+
+        <a href="{{ url_for('auth.teacher_dashboard') }}"
+           class="btn btn-outline-primary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Total Submissions</small>
+                <h3 class="fw-bold mb-0">
+                    {{ submissions|length }}
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Pending Evaluation</small>
+                <h3 class="fw-bold text-warning mb-0">
+                    {{ submissions|rejectattr('evaluation_id')|list|length }}
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Evaluated</small>
+                <h3 class="fw-bold text-success mb-0">
+                    {{ submissions|selectattr('evaluation_id')|list|length }}
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <h5 class="fw-bold mb-3">All Student Submissions</h5>
+
+            {% if submissions %}
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student</th>
+                            <th>Assignment</th>
+                            <th>Uploaded File</th>
+                            <th>Submitted At</th>
+                            <th>Status</th>
+                            <th>Marks</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for submission in submissions %}
+
+                        <tr>
+
+                            <td>
+                                <strong>{{ submission.student_name }}</strong>
+                                <div class="small text-muted">
+                                    {{ submission.enrollment_no }}
+                                </div>
+                            </td>
+
+                            <td>
+                                <strong>{{ submission.assignment_title }}</strong>
+                                <div class="small text-muted">
+                                    {{ submission.subject_name }}
+                                    | {{ submission.class_name }}
+                                </div>
+                            </td>
+
+                            <td>
+                                {{ submission.file_name }}
+                            </td>
+
+                            <td>
+                                {{ submission.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                            </td>
+
+                            <td>
+
+                                {% if submission.evaluation_id %}
+                                    <span class="badge bg-success">
+                                        Evaluated
+                                    </span>
+                                {% elif submission.submission_status == 'late' %}
+                                    <span class="badge bg-danger">
+                                        Late
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">
+                                        Pending
+                                    </span>
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+                                {% if submission.evaluation_id %}
+                                    <strong>
+                                        {{ submission.marks_obtained }}
+                                        / {{ submission.total_marks }}
+                                    </strong>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            
+
+<td>
+    <div class="d-flex flex-wrap gap-2">
+
+        <a href="{{ url_for(
+            'auth.download_student_submission',
+            submission_id=submission.submission_id
+        ) }}"
+           class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-download"></i> Download
+        </a>
+
+        <a href="{{ url_for(
+            'auth.evaluate_submission',
+            submission_id=submission.submission_id
+        ) }}"
+           class="btn btn-sm btn-success">
+
+            {% if submission.evaluation_id %}
+                View / Edit
+            {% else %}
+                Evaluate
+            {% endif %}
+
+        </a>
+
+    </div>
+</td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="text-center py-5">
+                <h5>No submissions received yet</h5>
+                <p class="text-muted">
+                    Student submissions will appear here.
+                </p>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

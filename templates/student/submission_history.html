@@ -1,0 +1,281 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid py-4 mt-4">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-clock-history text-primary me-2"></i>
+                My Submission History
+            </h2>
+            <p class="text-muted mb-0">
+                Track your submitted assignments, resubmissions and previous file versions.
+            </p>
+        </div>
+
+        <div class="mt-3 mt-md-0">
+            <a href="{{ url_for('auth.student_dashboard') }}"
+               class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-file-earmark-check text-primary fs-3"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Total Submitted Assignments</h6>
+                        <h3 class="fw-bold mb-0">{{ submissions|length }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-arrow-repeat text-success fs-3"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Total Previous Versions</h6>
+                        <h3 class="fw-bold mb-0">
+                            {% set total_versions = namespace(count=0) %}
+                            {% for submission in submissions %}
+                                {% set total_versions.count = total_versions.count + submission.previous_versions|length %}
+                            {% endfor %}
+                            {{ total_versions.count }}
+                        </h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Submission History -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-list-check text-primary me-2"></i>
+                Submission Records
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            {% if submissions %}
+
+                {% for submission in submissions %}
+
+                    <div class="border rounded-3 p-3 mb-4">
+
+                        <!-- Assignment Information -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+
+                            <div>
+                                <h5 class="fw-bold mb-1">
+                                    {{ submission.assignment_title }}
+                                </h5>
+
+                                <p class="text-muted mb-1">
+                                    <i class="bi bi-book me-1"></i>
+                                    {{ submission.subject_name }}
+                                </p>
+
+                                <small class="text-muted">
+                                    Submission ID: #{{ submission.submission_id }}
+                                </small>
+                            </div>
+
+                            <div class="mt-2 mt-md-0">
+
+                                {% if submission.submission_status == 'evaluated' %}
+                                    <span class="badge bg-success">
+                                        Evaluated
+                                    </span>
+
+                                {% elif submission.submission_status == 'returned' %}
+                                    <span class="badge bg-warning text-dark">
+                                        Returned
+                                    </span>
+
+                                {% elif submission.submission_status == 'late' %}
+                                    <span class="badge bg-danger">
+                                        Late Submission
+                                    </span>
+
+                                {% else %}
+                                    <span class="badge bg-primary">
+                                        Submitted
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                        <!-- Current Submission -->
+                        <div class="bg-light rounded-3 p-3 mb-3">
+
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-file-earmark-fill text-primary fs-5 me-2"></i>
+                                <strong>Current Submission</strong>
+                                <span class="badge bg-primary ms-2">Latest Version</span>
+                            </div>
+
+                            <p class="mb-1">
+                                <strong>File:</strong>
+                                {{ submission.file_name }}
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Submitted On:</strong>
+                                {% if submission.submitted_at %}
+                                    {{ submission.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                                {% else %}
+                                    Not available
+                                {% endif %}
+                            </p>
+
+                            {% if submission.remarks %}
+                                <p class="mb-0">
+                                    <strong>Remarks:</strong>
+                                    {{ submission.remarks }}
+                                </p>
+                            {% endif %}
+                            
+<div class="mt-3">
+    <a href="{{ url_for('auth.download_own_submission', submission_id=submission.submission_id) }}"
+       class="btn btn-sm btn-primary">
+        <i class="bi bi-download me-1"></i>
+        Download Latest File
+    </a>
+</div>
+
+                        </div>
+
+                        <!-- Previous Versions -->
+                        <div>
+
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-clock-history text-secondary me-1"></i>
+                                Previous Versions
+                                <span class="badge bg-secondary">
+                                    {{ submission.previous_versions|length }}
+                                </span>
+                            </h6>
+
+                            {% if submission.previous_versions %}
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover align-middle mb-0">
+
+                                        
+<thead class="table-light">
+    <tr>
+        <th>#</th>
+        <th>Previous File</th>
+        <th>Submission Date</th>
+        <th>Download</th>
+    </tr>
+</thead>
+
+
+                                        <tbody>
+                                            {% for version in submission.previous_versions %}
+
+                                                <tr>
+                                                    <td>{{ loop.index }}</td>
+
+                                                    <td>
+                                                        <i class="bi bi-file-earmark text-secondary me-1"></i>
+                                                        {{ version.file_name }}
+                                                    </td>
+
+                                                    <td>
+                                                        {% if version.submitted_at %}
+                                                            {{ version.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                                                        {% else %}
+                                                            Not available
+                                                        {% endif %}
+                                                    </td>
+
+<td>
+    <a href="{{ url_for('auth.download_previous_submission', history_id=version.history_id) }}"
+       class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-download me-1"></i>
+        Download
+    </a>
+</td>
+
+                                                </tr>
+
+                                            {% endfor %}
+                                        </tbody>
+
+                                    </table>
+                                </div>
+
+                            {% else %}
+
+                                <div class="text-muted small">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    No previous versions. This assignment has not been resubmitted.
+                                </div>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <!-- Empty State -->
+                <div class="text-center py-5">
+
+                    <div class="mb-3">
+                        <i class="bi bi-folder2-open text-muted"
+                           style="font-size: 4rem;"></i>
+                    </div>
+
+                    <h5 class="fw-bold">No Submission History Found</h5>
+
+                    <p class="text-muted mb-3">
+                        You have not submitted any assignments yet.
+                        Your submission records will appear here.
+                    </p>
+
+                    <a href="{{ url_for('auth.student_assignments') }}"
+                       class="btn btn-primary">
+                        <i class="bi bi-file-earmark-arrow-up me-1"></i>
+                        View Assignments
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,300 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">My Results</h2>
+            <p class="text-muted mb-0">
+                Track your assignment performance, grades and teacher feedback.
+            </p>
+        </div>
+
+        <div class="mt-3 mt-md-0">
+            <a href="{{ url_for('auth.student_dashboard') }}"
+               class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    {% set obtained = results|sum(attribute='marks_obtained') %}
+    {% set maximum = results|sum(attribute='total_marks') %}
+
+    {% if results %}
+        {% set percentage = (obtained / maximum * 100) if maximum else 0 %}
+    {% else %}
+        {% set percentage = 0 %}
+    {% endif %}
+
+    <!-- Performance Overview -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Evaluated Assignments</p>
+                            <h3 class="fw-bold mb-0">
+                                {{ results|length }}
+                            </h3>
+                        </div>
+                        <div class="rounded-3 bg-primary bg-opacity-10 p-3">
+                            <i class="bi bi-file-earmark-check text-primary fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Marks Obtained</p>
+                            <h3 class="fw-bold text-success mb-0">
+                                {{ "%.2f"|format(obtained) }}
+                            </h3>
+                        </div>
+                        <div class="rounded-3 bg-success bg-opacity-10 p-3">
+                            <i class="bi bi-trophy text-success fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Maximum Marks</p>
+                            <h3 class="fw-bold text-primary mb-0">
+                                {{ "%.2f"|format(maximum) }}
+                            </h3>
+                        </div>
+                        <div class="rounded-3 bg-primary bg-opacity-10 p-3">
+                            <i class="bi bi-journal-check text-primary fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Overall Percentage</p>
+                            <h3 class="fw-bold text-info mb-0">
+                                {{ "%.2f"|format(percentage) }}%
+                            </h3>
+                        </div>
+                        <div class="rounded-3 bg-info bg-opacity-10 p-3">
+                            <i class="bi bi-graph-up-arrow text-info fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {% if results %}
+
+    <!-- Overall Performance -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <h5 class="fw-bold mb-1">Overall Performance</h5>
+                    <p class="text-muted small mb-0">
+                        Your combined performance across evaluated assignments.
+                    </p>
+                </div>
+
+                <h4 class="fw-bold text-primary mb-0">
+                    {{ "%.2f"|format(percentage) }}%
+                </h4>
+            </div>
+
+            <progress
+    class="w-100"
+    value="{{ percentage if percentage <= 100 else 100 }}"
+    max="100"
+    style="height: 12px;">
+</progress>
+
+            <div class="d-flex justify-content-between mt-2">
+                <small class="text-muted">0%</small>
+                <small class="text-muted">100%</small>
+            </div>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+    <!-- Assignment Results -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white border-0 p-4">
+            <h5 class="fw-bold mb-1">Assignment Results</h5>
+            <p class="text-muted small mb-0">
+                View your marks, grades and individual teacher feedback.
+            </p>
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if results %}
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th class="px-4 py-3">Assignment</th>
+                            <th class="py-3">Subject</th>
+                            <th class="py-3">Marks</th>
+                            <th class="py-3">Grade</th>
+                            <th class="py-3">Evaluated On</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for result in results %}
+
+                        <tr>
+
+                            <td class="px-4 py-3">
+                                <div class="fw-semibold">
+                                    {{ result.assignment_title }}
+                                </div>
+                                <small class="text-muted">
+                                    Evaluation #{{ result.evaluation_id }}
+                                </small>
+                            </td>
+
+                            <td>
+                                {{ result.subject_name }}
+                            </td>
+
+                            <td>
+                                <span class="fw-bold text-success">
+                                    {{ result.marks_obtained }}
+                                </span>
+                                <span class="text-muted">
+                                    / {{ result.total_marks }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% set grade = result.grade %}
+
+                                {% if grade in ['A+', 'A'] %}
+                                    <span class="badge bg-success px-3 py-2">
+                                        {{ grade }}
+                                    </span>
+                                {% elif grade in ['B', 'C'] %}
+                                    <span class="badge bg-primary px-3 py-2">
+                                        {{ grade }}
+                                    </span>
+                                {% elif grade == 'D' %}
+                                    <span class="badge bg-warning text-dark px-3 py-2">
+                                        {{ grade }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger px-3 py-2">
+                                        {{ grade }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if result.evaluated_at %}
+                                    {{ result.evaluated_at.strftime('%d %b %Y') }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                        </tr>
+
+                        <!-- Teacher Feedback -->
+                        <tr class="table-light">
+
+                            <td colspan="5" class="px-4 py-3">
+
+                                <div class="d-flex align-items-start gap-2">
+
+                                    <i class="bi bi-chat-left-text text-primary fs-5"></i>
+
+                                    <div>
+                                        <strong>Teacher Feedback</strong>
+
+                                        <p class="text-muted mb-0 mt-1">
+                                            {{ result.feedback or 'No feedback provided by the teacher.' }}
+                                        </p>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <!-- Empty State -->
+            <div class="text-center py-5 px-3">
+
+                <div class="mb-3">
+                    <i class="bi bi-clipboard-data text-primary"
+                       style="font-size: 4rem;"></i>
+                </div>
+
+                <h5 class="fw-bold">No Evaluated Assignments Yet</h5>
+
+                <p class="text-muted mx-auto" style="max-width: 450px;">
+                    Your assignment results, grades and teacher feedback
+                    will appear here after your teachers evaluate your submissions.
+                </p>
+
+                <a href="{{ url_for('auth.student_assignments') }}"
+                   class="btn btn-primary mt-2">
+                    <i class="bi bi-journal-text me-1"></i>
+                    View Assignments
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,215 @@
+
+{% extends "base.html" %}
+
+{% block title %}Teacher-Subject Assignment - AssignmentHub{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+        <div>
+            <h2 class="fw-bold">Teacher-Subject Assignment</h2>
+            <p class="text-muted mb-0">
+                Assign teachers to subjects and classes.
+            </p>
+        </div>
+
+        <a href="{{ url_for('auth.admin_dashboard') }}"
+           class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Assignment Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm assignment-form-card">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        <i class="bi bi-person-plus text-primary"></i>
+                        New Assignment
+                    </h5>
+
+                    <form method="POST"
+                          action="{{ url_for('auth.admin_teacher_subjects') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Select Teacher *
+                            </label>
+
+                            <select name="teacher_id"
+                                    class="form-select"
+                                    required>
+                                <option value="">Choose Teacher</option>
+
+                                {% for teacher in teachers %}
+                                <option value="{{ teacher.teacher_id }}">
+                                    {{ teacher.full_name }}
+                                    ({{ teacher.employee_id }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Select Subject *
+                            </label>
+
+                            <select name="subject_id"
+                                    class="form-select"
+                                    required>
+                                <option value="">Choose Subject</option>
+
+                                {% for subject in subjects %}
+                                <option value="{{ subject.subject_id }}">
+                                    {{ subject.subject_name }}
+                                    {% if subject.subject_code %}
+                                        ({{ subject.subject_code }})
+                                    {% endif %}
+                                    - {{ subject.course_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Select Class *
+                            </label>
+
+                            <select name="class_id"
+                                    class="form-select"
+                                    required>
+                                <option value="">Choose Class</option>
+
+                                {% for class in classes %}
+                                <option value="{{ class.class_id }}">
+                                    {{ class.class_name }}
+                                    {% if class.section %}
+                                        - Section {{ class.section }}
+                                    {% endif %}
+                                    ({{ class.course_name }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            <i class="bi bi-check-circle"></i>
+                            Assign Teacher
+                        </button>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assignment List -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">
+                            Existing Assignments
+                        </h5>
+
+                        <span class="badge bg-primary">
+                            {{ assignments|length }} Assignments
+                        </span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Teacher</th>
+                                    <th>Subject</th>
+                                    <th>Class</th>
+                                    <th>Academic Year</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for item in assignments %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            {{ item.teacher_name }}
+                                        </div>
+                                        <small class="text-muted">
+                                            {{ item.employee_id }}
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            {{ item.subject_name }}
+                                        </div>
+                                        <small class="text-muted">
+                                            {{ item.subject_code or 'N/A' }}
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        {{ item.class_name }}
+                                        {% if item.section %}
+                                            - {{ item.section }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ item.academic_year or 'N/A' }}</td>
+
+                                    <td>
+                                        <form method="POST"
+                                              action="{{ url_for('auth.delete_teacher_subject', assignment_id=item.teacher_subject_id) }}"
+                                              onsubmit="return confirm('Remove this teacher assignment?');">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="{{ csrf_token() }}">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                                Remove
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+
+                                {% else %}
+                                <tr>
+                                    <td colspan="6"
+                                        class="text-center text-muted py-5">
+                                        <i class="bi bi-journal-x fs-2 d-block mb-2"></i>
+                                        No teacher assignments found.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

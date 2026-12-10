@@ -1,0 +1,156 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="{{ url_for('auth.teacher_submissions') }}"
+           class="btn btn-outline-primary btn-sm mb-3">
+            <i class="bi bi-arrow-left"></i> Back to Submissions
+        </a>
+
+        <h2 class="fw-bold">Evaluate Submission</h2>
+        <p class="text-muted">
+            Review the student's work and provide marks and feedback.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <h4 class="fw-bold">
+                {{ submission.assignment_title }}
+            </h4>
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-4">
+                    <small class="text-muted">Student</small>
+                    <h6 class="fw-bold">
+                        {{ submission.student_name }}
+                    </h6>
+                    <small>{{ submission.enrollment_no }}</small>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Subject</small>
+                    <h6 class="fw-bold">
+                        {{ submission.subject_name }}
+                    </h6>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Maximum Marks</small>
+                    <h6 class="fw-bold text-primary">
+                        {{ submission.total_marks }}
+                    </h6>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Submitted File</small>
+                    <h6 class="fw-bold">
+                        {{ submission.file_name }}
+                    </h6>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Submitted At</small>
+                    <h6 class="fw-bold">
+                        {{ submission.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                    </h6>
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted">Student Remarks</small>
+                    <p class="mb-0">
+                        {{ submission.remarks or 'No remarks provided.' }}
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-4">Evaluation Details</h5>
+
+            <form method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+
+                    <label class="form-label fw-semibold">
+                        Marks Obtained
+                    </label>
+
+                    <input type="number"
+                           name="marks_obtained"
+                           class="form-control"
+                           min="0"
+                           max="{{ submission.total_marks }}"
+                           step="0.01"
+                           value="{{ evaluation.marks_obtained if evaluation else '' }}"
+                           placeholder="Enter marks"
+                           required>
+
+                    <div class="form-text">
+                        Maximum marks: {{ submission.total_marks }}
+                    </div>
+
+                </div>
+
+                <div class="mb-4">
+
+                    <label class="form-label fw-semibold">
+                        Feedback
+                    </label>
+
+                    <textarea name="feedback"
+                              class="form-control"
+                              rows="5"
+                              maxlength="5000"
+                              placeholder="Write feedback for the student...">{{ evaluation.feedback if evaluation and evaluation.feedback else '' }}</textarea>
+
+                </div>
+
+                {% if evaluation %}
+                    <div class="alert alert-success">
+                        This submission has already been evaluated.
+                        You can update the marks and feedback.
+                    </div>
+                {% endif %}
+
+                <button type="submit"
+                        class="btn btn-primary px-4">
+
+                    <i class="bi bi-check-circle"></i>
+
+                    {% if evaluation %}
+                        Update Evaluation
+                    {% else %}
+                        Save Evaluation
+                    {% endif %}
+
+                </button>
+
+                <a href="{{ url_for('auth.teacher_submissions') }}"
+                   class="btn btn-outline-secondary ms-2">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

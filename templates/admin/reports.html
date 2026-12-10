@@ -1,0 +1,379 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Reports - AssignmentHub{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Heading -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+
+        <div>
+            <span class="dashboard-label">ADMINISTRATION</span>
+            <h2 class="fw-bold">Reports & Data Export</h2>
+            <p class="text-muted">
+                View institutional records and academic performance reports.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="{{ url_for('auth.admin_dashboard') }}"
+               class="btn btn-outline-primary">
+                ← Back to Dashboard
+            </a>
+
+            <a href="{{ url_for('auth.export_admin_reports_excel') }}"
+               class="btn btn-success">
+                <i class="bi bi-file-earmark-excel"></i>
+                Export Excel
+            </a>
+
+            <a href="{{ url_for('auth.export_admin_reports_pdf') }}"
+               class="btn btn-danger">
+                <i class="bi bi-file-earmark-pdf"></i>
+                Export PDF
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Report Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg">
+            <div class="stat-card stat-purple">
+                <div class="stat-icon">🎓</div>
+                <h3>{{ reports.students|length }}</h3>
+                <p>Students</p>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon">👨‍🏫</div>
+                <h3>{{ reports.teachers|length }}</h3>
+                <p>Teachers</p>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="stat-card stat-green">
+                <div class="stat-icon">📚</div>
+                <h3>{{ reports.assignments|length }}</h3>
+                <p>Assignments</p>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="stat-card stat-orange">
+                <div class="stat-icon">📤</div>
+                <h3>{{ reports.submissions|length }}</h3>
+                <p>Submissions</p>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="stat-card stat-green">
+                <div class="stat-icon">🏆</div>
+                <h3>{{ reports.evaluations|length }}</h3>
+                <p>Evaluations</p>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Student Report -->
+    <div class="dashboard-panel report-panel mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4>🎓 Student Report</h4>
+                <p class="text-muted mb-0">Student details and class enrollment</p>
+            </div>
+
+            <span class="badge bg-primary">
+                {{ reports.students|length }} Records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Enrollment No.</th>
+                        <th>Email</th>
+                        <th>Class</th>
+                        <th>Section</th>
+                        <th>Course</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in reports.students %}
+                    <tr>
+                        <td>{{ item.full_name }}</td>
+                        <td>{{ item.enrollment_no }}</td>
+                        <td>{{ item.email }}</td>
+                        <td>{{ item.class_name or 'Not Assigned' }}</td>
+                        <td>{{ item.section or '-' }}</td>
+                        <td>{{ item.course_name or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">
+                            No student records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- Teacher Report -->
+    <div class="dashboard-panel report-panel mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4>👨‍🏫 Teacher Report</h4>
+                <p class="text-muted mb-0">Teacher accounts and department details</p>
+            </div>
+
+            <span class="badge bg-primary">
+                {{ reports.teachers|length }} Records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Employee ID</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in reports.teachers %}
+                    <tr>
+                        <td>{{ item.full_name }}</td>
+                        <td>{{ item.employee_id }}</td>
+                        <td>{{ item.email }}</td>
+                        <td>{{ item.department or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-3">
+                            No teacher records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- Assignment Report -->
+    <div class="dashboard-panel report-panel mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4>📚 Assignment Report</h4>
+                <p class="text-muted mb-0">Assignment details, deadlines and status</p>
+            </div>
+
+            <span class="badge bg-primary">
+                {{ reports.assignments|length }} Records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Assignment</th>
+                        <th>Subject</th>
+                        <th>Class</th>
+                        <th>Teacher</th>
+                        <th>Marks</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in reports.assignments %}
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td>{{ item.subject_name }}</td>
+                        <td>{{ item.class_name }} {{ item.section or '' }}</td>
+                        <td>{{ item.teacher_name }}</td>
+                        <td>{{ item.total_marks }}</td>
+                        <td>{{ item.due_date }}</td>
+
+                        <td>
+                            <span class="badge
+                                {% if item.status == 'published' %}bg-success
+                                {% elif item.status == 'draft' %}bg-warning text-dark
+                                {% else %}bg-secondary{% endif %}">
+                                {{ item.status|capitalize }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">
+                            No assignment records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- Submission Report -->
+    <div class="dashboard-panel report-panel mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4>📤 Submission Report</h4>
+                <p class="text-muted mb-0">Student submissions and submission status</p>
+            </div>
+
+            <span class="badge bg-primary">
+                {{ reports.submissions|length }} Records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Enrollment No.</th>
+                        <th>Assignment</th>
+                        <th>File Name</th>
+                        <th>Submitted At</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in reports.submissions %}
+                    <tr>
+                        <td>{{ item.student_name }}</td>
+                        <td>{{ item.enrollment_no }}</td>
+                        <td>{{ item.assignment_title }}</td>
+                        <td>{{ item.file_name }}</td>
+                        <td>{{ item.submitted_at }}</td>
+
+                        <td>
+                            <span class="badge
+                                {% if item.status == 'evaluated' %}bg-success
+                                {% elif item.status == 'late' %}bg-warning text-dark
+                                {% else %}bg-info text-dark{% endif %}">
+                                {{ item.status|capitalize }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">
+                            No submission records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- Evaluation Report -->
+    <div class="dashboard-panel report-panel mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4>🏆 Evaluation Report</h4>
+                <p class="text-muted mb-0">Student marks, grades and teacher feedback</p>
+            </div>
+
+            <span class="badge bg-primary">
+                {{ reports.evaluations|length }} Records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Assignment</th>
+                        <th>Marks</th>
+                        <th>Maximum</th>
+                        <th>Grade</th>
+                        <th>Feedback</th>
+                        <th>Evaluated At</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in reports.evaluations %}
+                    <tr>
+                        <td>{{ item.student_name }}</td>
+                        <td>{{ item.assignment_title }}</td>
+                        <td>{{ item.marks_obtained }}</td>
+                        <td>{{ item.total_marks }}</td>
+
+                        <td>
+                            <span class="badge bg-success">
+                                {{ item.grade }}
+                            </span>
+                        </td>
+
+                        <td>{{ item.feedback or '-' }}</td>
+                        <td>{{ item.evaluated_at }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">
+                            No evaluation records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

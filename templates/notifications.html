@@ -1,0 +1,264 @@
+
+{% extends "base.html" %}
+
+{% block title %}Notifications - AssignmentHub{% endblock %}
+
+{% block content %}
+
+<style>
+    .notification-page {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+
+    .notification-header {
+        background: linear-gradient(120deg, #4f46e5, #7c3aed);
+        color: white;
+        padding: 30px;
+        border-radius: 18px;
+        margin-bottom: 25px;
+        box-shadow: 0 8px 25px rgba(79, 70, 229, 0.18);
+    }
+
+    .notification-header h2 {
+        font-weight: 750;
+        margin-bottom: 8px;
+    }
+
+    .notification-summary {
+        background: white;
+        border: 1px solid #e9eaf2;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+    }
+
+    .notification-item {
+        background: white;
+        border: 1px solid #e8eaf0;
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 14px;
+        transition: 0.2s ease;
+    }
+
+    .notification-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    .notification-item.unread {
+        border-left: 5px solid #6366f1;
+        background: #f8f9ff;
+    }
+
+    .notification-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eef0ff;
+        border-radius: 13px;
+        font-size: 23px;
+    }
+
+    .notification-title {
+        font-weight: 700;
+        color: #20243a;
+        margin-bottom: 6px;
+    }
+
+    .notification-message {
+        color: #687086;
+        margin-bottom: 8px;
+        white-space: pre-line;
+    }
+
+    .notification-time {
+        font-size: 13px;
+        color: #9298a8;
+    }
+
+    .notification-empty {
+        background: white;
+        border: 1px dashed #cfd3df;
+        border-radius: 16px;
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+    .notification-empty-icon {
+        font-size: 55px;
+        margin-bottom: 15px;
+    }
+
+    @media (max-width: 576px) {
+        .notification-header {
+            padding: 22px;
+        }
+
+        .notification-item {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="notification-page">
+
+        <!-- Page Header -->
+        <div class="notification-header">
+            <div class="d-flex flex-wrap justify-content-between
+                        align-items-center gap-3">
+
+                <div>
+                    <h2>🔔 Notifications</h2>
+                    <p class="mb-0 opacity-75">
+                        Stay updated with your AssignmentHub activities.
+                    </p>
+                </div>
+
+                <div class="text-md-end">
+                    <div class="fs-2 fw-bold">
+                        {{ unread_count }}
+                    </div>
+                    <div class="small opacity-75">
+                        Unread Notifications
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Summary and Actions -->
+        <div class="notification-summary mb-4">
+            <div class="d-flex flex-wrap justify-content-between
+                        align-items-center gap-3">
+
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        Your Notifications
+                    </h5>
+                    <p class="text-muted mb-0">
+                        {{ notifications|length }} total notifications
+                    </p>
+                </div>
+
+                {% if unread_count > 0 %}
+                <form method="POST" action="/notifications/read-all">
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit"
+                            class="btn btn-outline-primary">
+                        <i class="bi bi-check2-all"></i>
+                        Mark All as Read
+                    </button>
+                </form>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Notification List -->
+        {% if notifications %}
+
+            {% for notification in notifications %}
+
+            <div class="notification-item
+                        {% if not notification.is_read %}unread{% endif %}">
+
+                <div class="d-flex align-items-start gap-3">
+
+                    <div class="notification-icon">
+                        🔔
+                    </div>
+
+                    <div class="flex-grow-1">
+
+                        <div class="d-flex flex-wrap
+                                    justify-content-between
+                                    align-items-start gap-2">
+
+                            <div>
+                                <h6 class="notification-title">
+                                    {{ notification.title }}
+                                </h6>
+
+                                <p class="notification-message">
+                                    {{ notification.message }}
+                                </p>
+
+                                <div class="notification-time">
+                                    <i class="bi bi-clock"></i>
+                                    {{ notification.created_at }}
+                                </div>
+                            </div>
+
+                            <div>
+                                {% if notification.is_read %}
+                                    <span class="badge bg-success">
+                                        Read
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-primary">
+                                        New
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+                        {% if not notification.is_read %}
+                        <form method="POST"
+                              action="/notifications/{{ notification.notification_id }}/read"
+                              class="mt-3">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-check2"></i>
+                                Mark as Read
+                            </button>
+
+                        </form>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <!-- Empty State -->
+            <div class="notification-empty">
+                <div class="notification-empty-icon">
+                    🔕
+                </div>
+
+                <h4 class="fw-bold">
+                    No Notifications Yet
+                </h4>
+
+                <p class="text-muted mb-0">
+                    You're all caught up! New notifications will
+                    appear here when available.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}

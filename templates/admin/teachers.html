@@ -1,0 +1,251 @@
+
+{% extends "base.html" %}
+
+{% block title %}Teacher Management - AssignmentHub{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+        <div>
+            <h2 class="fw-bold">Teacher Management</h2>
+            <p class="text-muted mb-0">
+                Create teacher accounts and manage faculty information.
+            </p>
+        </div>
+
+        <a href="{{ url_for('auth.admin_dashboard') }}"
+           class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Teacher Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm teacher-form-card">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        {% if edit_mode %}
+                            Edit Teacher
+                        {% else %}
+                            Add New Teacher
+                        {% endif %}
+                    </h5>
+
+                    <form method="POST"
+                          action="{% if edit_mode %}{{ url_for('auth.edit_teacher', teacher_id=teacher.teacher_id) }}{% else %}{{ url_for('auth.admin_teachers') }}{% endif %}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Full Name *
+                            </label>
+                            <input type="text"
+                                   name="full_name"
+                                   class="form-control"
+                                   maxlength="100"
+                                   placeholder="Enter teacher name"
+                                   value="{{ teacher.full_name if edit_mode else '' }}"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Email Address *
+                            </label>
+                            <input type="email"
+                                   name="email"
+                                   class="form-control"
+                                   maxlength="150"
+                                   placeholder="teacher@example.com"
+                                   value="{{ teacher.email if edit_mode else '' }}"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Employee ID *
+                            </label>
+                            <input type="text"
+                                   name="employee_id"
+                                   class="form-control"
+                                   maxlength="50"
+                                   placeholder="e.g. EMP001"
+                                   value="{{ teacher.employee_id if edit_mode else '' }}"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Department
+                            </label>
+                            <input type="text"
+                                   name="department"
+                                   class="form-control"
+                                   maxlength="100"
+                                   placeholder="e.g. Computer Science"
+                                   value="{{ teacher.department or '' if edit_mode else '' }}">
+                        </div>
+
+                        {% if not edit_mode %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Login Password *
+                            </label>
+                            <input type="password"
+                                   name="password"
+                                   class="form-control"
+                                   minlength="8"
+                                   placeholder="Minimum 8 characters"
+                                   required>
+                            <small class="text-muted">
+                                The teacher can use this password to log in.
+                            </small>
+                        </div>
+                        {% endif %}
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            {% if edit_mode %}
+                                Update Teacher
+                            {% else %}
+                                Create Teacher Account
+                            {% endif %}
+                        </button>
+
+                        {% if edit_mode %}
+                        <a href="{{ url_for('auth.admin_teachers') }}"
+                           class="btn btn-light border w-100 mt-2">
+                            Cancel
+                        </a>
+                        {% endif %}
+
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Teacher List -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">All Teachers</h5>
+                        <span class="badge bg-primary">
+                            {{ teachers|length }} Teachers
+                        </span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Teacher Details</th>
+                                    <th>Employee ID</th>
+                                    <th>Department</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for item in teachers %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            {{ item.full_name }}
+                                        </div>
+                                        <small class="text-muted">
+                                            {{ item.email }}
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge bg-info-subtle text-info-emphasis">
+                                            {{ item.employee_id }}
+                                        </span>
+                                    </td>
+
+                                    <td>{{ item.department or 'Not assigned' }}</td>
+
+                                    <td>
+                                        {% if item.status == 'active' %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <div class="d-flex flex-wrap gap-1">
+
+                                            <a href="{{ url_for('auth.edit_teacher', teacher_id=item.teacher_id) }}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Edit
+                                            </a>
+
+                                            <form method="POST"
+                                                  action="{{ url_for('auth.toggle_teacher_status', user_id=item.user_id) }}">
+
+                                                <input type="hidden"
+                                                       name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                    {% if item.status == 'active' %}
+                                                        Deactivate
+                                                    {% else %}
+                                                        Activate
+                                                    {% endif %}
+                                                </button>
+                                            </form>
+
+                                            <form method="POST"
+                                                  action="{{ url_for('auth.delete_teacher', teacher_id=item.teacher_id) }}"
+                                                  onsubmit="return confirm('Delete this teacher account permanently?');">
+
+                                                <input type="hidden"
+                                                       name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                    Delete
+                                                </button>
+                                            </form>
+
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                {% else %}
+                                <tr>
+                                    <td colspan="6"
+                                        class="text-center text-muted py-5">
+                                        No teacher accounts found.
+                                        Create your first teacher account.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,716 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ title or "Dashboard" }} - AssignmentHub{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-page">
+
+    <!-- Dashboard Header -->
+    <div class="dashboard-welcome">
+        <div>
+            <span class="dashboard-label">ASSIGNMENTHUB WORKSPACE</span>
+
+            <h2>
+                Welcome, {{ current_user.full_name }}! 👋
+            </h2>
+
+            <p>
+                {% if dashboard_role == 'admin' %}
+                    Manage your institution, users and academic activities.
+                {% elif dashboard_role == 'teacher' %}
+                    Manage assignments, review submissions and evaluate students.
+                {% else %}
+                    Track your assignments, submissions and academic progress.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="role-badge">
+            {{ dashboard_role|capitalize }} Account
+        </div>
+    </div>
+
+
+    <!-- Dashboard Statistics -->
+    <div class="row g-4 dashboard-stats">
+
+        {% if dashboard_role == 'admin' %}
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-purple">
+                    <div class="stat-icon">👨‍🎓</div>
+                    <h3>{{ dashboard_stats.total_students|default(0) }}</h3>
+                    <p>Total Students</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon">👨‍🏫</div>
+                    <h3>{{ dashboard_stats.total_teachers|default(0) }}</h3>
+                    <p>Total Teachers</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-green">
+                    <div class="stat-icon">📚</div>
+                    <h3>{{ dashboard_stats.total_assignments|default(0) }}</h3>
+                    <p>Total Assignments</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-orange">
+                    <div class="stat-icon">📤</div>
+                    <h3>{{ dashboard_stats.total_submissions|default(0) }}</h3>
+                    <p>Total Submissions</p>
+                </div>
+            </div>
+
+        {% elif dashboard_role == 'teacher' %}
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-purple">
+                    <div class="stat-icon">📚</div>
+                    <h3>{{ dashboard_stats.my_assignments|default(0) }}</h3>
+                    <p>My Assignments</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon">📥</div>
+                    <h3>{{ dashboard_stats.submissions_received|default(0) }}</h3>
+                    <p>Submissions Received</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-orange">
+                    <div class="stat-icon">⏳</div>
+                    <h3>{{ dashboard_stats.pending_evaluation|default(0) }}</h3>
+                    <p>Pending Evaluation</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-green">
+                    <div class="stat-icon">✅</div>
+                    <h3>{{ dashboard_stats.evaluated|default(0) }}</h3>
+                    <p>Evaluated</p>
+                </div>
+            </div>
+
+        {% else %}
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-purple">
+                    <div class="stat-icon">📚</div>
+                    <h3>{{ dashboard_stats.available_assignments|default(0) }}</h3>
+                    <p>Available Assignments</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon">📤</div>
+                    <h3>{{ dashboard_stats.submitted_assignments|default(0) }}</h3>
+                    <p>Submitted Assignments</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-orange">
+                    <div class="stat-icon">⏳</div>
+                    <h3>{{ dashboard_stats.pending_assignments|default(0) }}</h3>
+                    <p>Pending Assignments</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-green">
+                    <div class="stat-icon">🏆</div>
+                    <h3>{{ dashboard_stats.evaluated_assignments|default(0) }}</h3>
+                    <p>Evaluated Assignments</p>
+                </div>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- ADMIN DASHBOARD ANALYTICS -->
+    {% if dashboard_role == 'admin' %}
+
+    <div class="dashboard-analytics mt-5 mb-4">
+
+        <div class="dashboard-panel mb-4">
+            <div class="panel-heading">
+                <div>
+                    <span class="dashboard-label">ANALYTICS CENTER</span>
+                    <h4>Dashboard Analytics</h4>
+                    <p>Visual overview of users, assignments and submissions.</p>
+                </div>
+                <span class="overview-icon">📈</span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- User Distribution -->
+            <div class="col-12 col-lg-4">
+                <div class="dashboard-panel chart-panel">
+                    <h5>User Distribution</h5>
+                    <p>Students and teachers</p>
+
+                    <div class="chart-container">
+                        <canvas id="userChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assignment Overview -->
+            <div class="col-12 col-lg-4">
+                <div class="dashboard-panel chart-panel">
+                    <h5>Assignment Overview</h5>
+                    <p>Published, draft and closed assignments</p>
+
+                    <div class="chart-container">
+                        <canvas id="assignmentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submission Overview -->
+            <div class="col-12 col-lg-4">
+                <div class="dashboard-panel chart-panel">
+                    <h5>Submission Overview</h5>
+                    <p>Submitted, late and evaluated work</p>
+
+                    <div class="chart-container">
+                        <canvas id="submissionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+
+    <!-- ADMIN MANAGEMENT SHORTCUTS -->
+    {% if dashboard_role == 'admin' %}
+
+    <div class="mt-4 mb-4">
+
+        <div class="dashboard-panel mb-4">
+            <div class="panel-heading">
+                <div>
+                    <span class="dashboard-label">CONTROL CENTER</span>
+                    <h4>Administration & Management</h4>
+                    <p>Manage your institution and academic activities.</p>
+                </div>
+                <span class="overview-icon">⚙️</span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- Course Management -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_courses') }}" class="management-stat-link">
+                    <div class="stat-card stat-purple">
+                        <div class="stat-icon">📚</div>
+                        <h3>01</h3>
+                        <p>Course Management</p>
+                        <small>Create and organize courses</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Class Management -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_classes') }}" class="management-stat-link">
+                    <div class="stat-card stat-blue">
+                        <div class="stat-icon">🏫</div>
+                        <h3>02</h3>
+                        <p>Class Management</p>
+                        <small>Manage classes and sections</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Subject Management -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_subjects') }}" class="management-stat-link">
+                    <div class="stat-card stat-green">
+                        <div class="stat-icon">📖</div>
+                        <h3>03</h3>
+                        <p>Subject Management</p>
+                        <small>Organize academic subjects</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Teacher Management -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_teachers') }}" class="management-stat-link">
+                    <div class="stat-card stat-orange">
+                        <div class="stat-icon">👨‍🏫</div>
+                        <h3>04</h3>
+                        <p>Teacher Management</p>
+                        <small>Manage faculty accounts</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Teacher-Subject Assignment -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_teacher_subjects') }}" class="management-stat-link">
+                    <div class="stat-card stat-purple">
+                        <div class="stat-icon">👩‍💻</div>
+                        <h3>05</h3>
+                        <p>Teacher-Subject Assignment</p>
+                        <small>Assign teachers to classes</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Student Management -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_students') }}" class="management-stat-link">
+                    <div class="stat-card stat-blue">
+                        <div class="stat-icon">👨‍🎓</div>
+                        <h3>06</h3>
+                        <p>Student Management</p>
+                        <small>Manage students and class enrollment</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Admin Reports -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.admin_reports') }}" class="management-stat-link">
+                    <div class="stat-card stat-orange">
+                        <div class="stat-icon">📊</div>
+                        <h3>07</h3>
+                        <p>Reports & Analytics</p>
+                        <small>View academic reports and export data</small>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+
+    <!-- TEACHER MANAGEMENT SHORTCUTS -->
+    {% if dashboard_role == 'teacher' %}
+
+    <div class="mt-4 mb-4">
+
+        <div class="dashboard-panel mb-4">
+            <div class="panel-heading">
+                <div>
+                    <span class="dashboard-label">TEACHER WORKSPACE</span>
+                    <h4>Teaching & Evaluation</h4>
+                    <p>Manage your assignments and evaluate student work.</p>
+                </div>
+                <span class="overview-icon">👨‍🏫</span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- Assignment Management -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.teacher_assignments') }}" class="management-stat-link">
+                    <div class="stat-card stat-purple">
+                        <div class="stat-icon">📝</div>
+                        <h3>01</h3>
+                        <p>Assignment Management</p>
+                        <small>Create, edit and publish assignments</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Student Submissions -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.teacher_submissions') }}" class="management-stat-link">
+                    <div class="stat-card stat-green">
+                        <div class="stat-icon">📥</div>
+                        <h3>02</h3>
+                        <p>Student Submissions</p>
+                        <small>Review submissions and evaluate students</small>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+
+    <!-- STUDENT MANAGEMENT SHORTCUTS -->
+    {% if dashboard_role == 'student' %}
+
+    <div class="mt-4 mb-4">
+
+        <div class="dashboard-panel mb-4">
+            <div class="panel-heading">
+                <div>
+                    <span class="dashboard-label">STUDENT WORKSPACE</span>
+                    <h4>Academic Activities</h4>
+                    <p>Access your assignments, submissions and results.</p>
+                </div>
+                <span class="overview-icon">🎓</span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- My Assignments -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.student_assignments') }}" class="management-stat-link">
+                    <div class="stat-card stat-purple">
+                        <div class="stat-icon">📚</div>
+                        <h3>01</h3>
+                        <p>My Assignments</p>
+                        <small>View and submit your assignments</small>
+                    </div>
+                </a>
+            </div>
+
+            
+            <!-- My Results -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.student_results') }}" class="management-stat-link">
+                    <div class="stat-card stat-green">
+                        <div class="stat-icon">🏆</div>
+                        <h3>02</h3>
+                        <p>My Results</p>
+                        <small>View marks, grades and teacher feedback</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- My Submission History -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ url_for('auth.student_submission_history') }}" class="management-stat-link">
+                    <div class="stat-card stat-blue">
+                        <div class="stat-icon">🕒</div>
+                        <h3>03</h3>
+                        <p>Submission History</p>
+                        <small>Track previous submissions and resubmissions</small>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+
+                <!-- RECENT NOTIFICATIONS -->
+        <div class="dashboard-panel mt-4">
+
+            <div class="panel-heading">
+                <div>
+                    <span class="dashboard-label">STUDENT UPDATES</span>
+                    <h4>Recent Notifications</h4>
+                    <p>Stay updated with your latest academic announcements.</p>
+                </div>
+
+                <span class="overview-icon">🔔</span>
+            </div>
+
+            {% if recent_notifications %}
+
+                <div class="list-group list-group-flush">
+
+                    {% for notification in recent_notifications %}
+
+                        <div class="list-group-item px-0 py-3">
+
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+
+                                <div class="flex-grow-1">
+
+                                    <h6 class="mb-1">
+                                        {{ notification.title }}
+
+                                        {% if not notification.is_read %}
+                                            <span class="badge bg-primary ms-1">
+                                                New
+                                            </span>
+                                        {% endif %}
+                                    </h6>
+
+                                    <p class="mb-1 text-muted">
+                                        {{ notification.message }}
+                                    </p>
+
+                                    <small class="text-muted">
+                                        {{ notification.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                                    </small>
+
+                                </div>
+
+                                {% if not notification.is_read %}
+                                    <span class="badge bg-warning text-dark">
+                                        Unread
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">
+                                        Read
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-4">
+                    <div class="empty-icon">📭</div>
+                    <h6>No notifications yet</h6>
+                    <p class="text-muted mb-0">
+                        New assignment announcements will appear here.
+                    </p>
+                </div>
+
+            {% endif %}
+
+            <div class="text-end mt-3">
+                <a href="{{ url_for('auth.notifications') }}"
+                   class="btn btn-outline-primary btn-sm">
+                    View All Notifications →
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+
+    <!-- MAIN DASHBOARD SECTIONS -->
+    <div class="row g-4 mt-2">
+
+        <!-- Quick Overview -->
+        <div class="col-lg-8">
+            <div class="dashboard-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h4>Quick Overview</h4>
+                        <p>Your academic activity at a glance</p>
+                    </div>
+
+                    <span class="overview-icon">📊</span>
+                </div>
+
+                <div class="overview-empty">
+
+                    <div class="empty-icon">🚀</div>
+
+                    <h5>Your workspace is ready!</h5>
+
+                    <p>
+                        {% if dashboard_role == 'admin' %}
+                            Start by setting up courses, classes and user accounts.
+                        {% elif dashboard_role == 'teacher' %}
+                            Your assignments and student submissions will appear here.
+                        {% else %}
+                            Your assignments, submission status and results will appear here.
+                        {% endif %}
+                    </p>
+
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- Account Information -->
+        <div class="col-lg-4">
+            <div class="dashboard-panel account-panel">
+
+                <h4>Account Information</h4>
+
+                <div class="account-avatar">
+                    {{ current_user.full_name[0]|upper }}
+                </div>
+
+                <h5>{{ current_user.full_name }}</h5>
+
+                <p class="account-email">
+                    {{ current_user.email }}
+                </p>
+
+                <div class="account-details">
+
+                    <div>
+                        <span>Account Role</span>
+                        <strong>
+                            {{ dashboard_role|capitalize }}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Account Status</span>
+                        <strong class="active-status">
+                            {{ current_user.status|capitalize }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{% if dashboard_role == 'admin' %}
+
+<!-- Flask Analytics Data -->
+<script type="application/json" id="analytics-data">{{ analytics|default({})|tojson }}</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Read analytics data supplied by Flask
+    const analyticsElement = document.getElementById("analytics-data");
+
+    const analytics = analyticsElement
+        ? JSON.parse(analyticsElement.textContent)
+        : {};
+
+    // User Distribution Chart
+    const userCanvas = document.getElementById("userChart");
+
+    if (userCanvas) {
+        new Chart(userCanvas, {
+            type: "doughnut",
+            data: {
+                labels: ["Students", "Teachers"],
+                datasets: [{
+                    data: [
+                        analytics.students || 0,
+                        analytics.teachers || 0
+                    ],
+                    backgroundColor: ["#4F46E5", "#06B6D4"],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+
+    // Assignment Overview Chart
+    const assignmentCanvas = document.getElementById("assignmentChart");
+
+    if (assignmentCanvas) {
+        new Chart(assignmentCanvas, {
+            type: "bar",
+            data: {
+                labels: ["Published", "Draft", "Closed"],
+                datasets: [{
+                    label: "Assignments",
+                    data: [
+                        analytics.published || 0,
+                        analytics.draft || 0,
+                        analytics.closed || 0
+                    ],
+                    backgroundColor: [
+                        "#10B981",
+                        "#F59E0B",
+                        "#EF4444"
+                    ],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Submission Overview Chart
+    const submissionCanvas = document.getElementById("submissionChart");
+
+    if (submissionCanvas) {
+        new Chart(submissionCanvas, {
+            type: "doughnut",
+            data: {
+                labels: ["Submitted", "Late", "Evaluated"],
+                datasets: [{
+                    data: [
+                        analytics.submitted || 0,
+                        analytics.late || 0,
+                        analytics.evaluated || 0
+                    ],
+                    backgroundColor: [
+                        "#06B6D4",
+                        "#F59E0B",
+                        "#10B981"
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>
+
+{% endif %}
+
+{% endblock %}
