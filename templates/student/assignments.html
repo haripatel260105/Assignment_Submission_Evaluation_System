@@ -88,6 +88,22 @@
                                     {{ assignment.class_name }}
                                     - {{ assignment.section or 'N/A' }}
                                 </div>
+
+                                {% if assignment.attachment %}
+                                <div class="mt-2">
+                                    <a href="{{ url_for(
+                                        'auth.download_assignment_attachment',
+                                        assignment_id=assignment.assignment_id
+                                    ) }}"
+                                       class="btn btn-sm btn-outline-success">
+
+                                        <i class="bi bi-download me-1"></i>
+                                        Download Attachment
+
+                                    </a>
+                                </div>
+                                {% endif %}
+
                             </td>
 
                             <td>
@@ -123,19 +139,19 @@
                             </td>
 
                             <td>
-    <a href="{{ url_for(
-        'auth.submit_assignment',
-        assignment_id=assignment.assignment_id
-    ) }}" class="btn btn-sm btn-primary">
+                                <a href="{{ url_for(
+                                    'auth.submit_assignment',
+                                    assignment_id=assignment.assignment_id
+                                ) }}" class="btn btn-sm btn-primary">
 
-        {% if assignment.submission_id %}
-            View / Resubmit
-        {% else %}
-            Submit Now
-        {% endif %}
+                                    {% if assignment.submission_id %}
+                                        View / Resubmit
+                                    {% else %}
+                                        Submit Now
+                                    {% endif %}
 
-    </a>
-</td>
+                                </a>
+                            </td>
 
                         </tr>
 

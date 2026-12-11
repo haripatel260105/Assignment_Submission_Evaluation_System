@@ -1,4 +1,10 @@
 from database import get_db_connection
+from cloudinary_storage import (
+    get_cloudinary_download_url,
+    upload_to_cloudinary,
+    delete_cloudinary_file,
+    is_cloudinary_file,
+)
 from werkzeug.security import generate_password_hash
 from flask import (
     Blueprint, render_template, request,
@@ -2010,8 +2016,9 @@ def get_teacher_assignment_options(teacher_id):
         connection.close()
 
 
+
 def assignment_file_upload():
-    """Validate and save an optional assignment attachment."""
+    """Validate and upload an optional assignment attachment to Cloudinary."""
 
     uploaded_file = request.files.get("attachment")
 
@@ -2035,28 +2042,21 @@ def assignment_file_upload():
             "File type not allowed. Upload PDF, DOC, DOCX, ZIP, TXT, JPG or PNG."
         )
 
-    upload_directory = os.path.join(
-        current_app.config["UPLOAD_FOLDER"],
-        "assignments"
-    )
-
-    os.makedirs(upload_directory, exist_ok=True)
-
-    stored_name = f"{uuid.uuid4().hex}_{original_name}"
-
-    uploaded_file.save(
-        os.path.join(upload_directory, stored_name)
-    )
-
-    return stored_name
+    return upload_to_cloudinary(uploaded_file, "assignments")
 
 
 def delete_assignment_attachment(filename):
-    """Delete an assignment attachment safely."""
+    """Delete a Cloudinary attachment or a legacy local attachment safely."""
 
     if not filename:
         return
 
+    # New Cloudinary attachment
+    if is_cloudinary_file(filename):
+        delete_cloudinary_file(filename)
+        return
+
+    # Legacy local attachment compatibility
     upload_directory = os.path.realpath(
         os.path.join(current_app.config["UPLOAD_FOLDER"], "assignments")
     )
@@ -2324,7 +2324,13 @@ def create_assignment():
             connection.rollback()
 
             if saved_attachment:
-                delete_assignment_attachment(saved_attachment)
+                try:
+                    delete_assignment_attachment(saved_attachment)
+                except Exception as cleanup_error:
+                    print(
+                        "Create Assignment Attachment Cleanup Error:",
+                        cleanup_error
+                    )
 
             print("Create Assignment Error:", error)
             flash("Unable to create assignment.", "danger")
@@ -2471,17 +2477,31 @@ def edit_assignment(assignment_id):
 
             connection.commit()
 
+            # Delete the old attachment only after the database update succeeds.
+            # Cleanup failure must not delete the newly saved attachment.
             if new_attachment and assignment["attachment"]:
-                delete_assignment_attachment(assignment["attachment"])
+                try:
+                    delete_assignment_attachment(assignment["attachment"])
+                except Exception as cleanup_error:
+                    print(
+                        "Old Assignment Attachment Cleanup Error:",
+                        cleanup_error
+                    )
 
-            flash("Assignment updated successfully!", "success")
-            return redirect(url_for("auth.teacher_assignments"))
+                flash("Assignment updated successfully!", "success")
+                return redirect(url_for("auth.teacher_assignments"))
 
         except Exception as error:
             connection.rollback()
 
             if new_attachment:
-                delete_assignment_attachment(new_attachment)
+                try:
+                    delete_assignment_attachment(new_attachment)
+                except Exception as cleanup_error:
+                    print(
+                        "New Assignment Attachment Cleanup Error:",
+                        cleanup_error
+                    )
 
             print("Edit Assignment Error:", error)
             flash("Unable to update assignment.", "danger")
@@ -2612,7 +2632,13 @@ def delete_assignment(assignment_id):
         connection.commit()
 
         if attachment:
-            delete_assignment_attachment(attachment)
+            try:
+                delete_assignment_attachment(attachment)
+            except Exception as cleanup_error:
+                print(
+                    "Deleted Assignment Attachment Cleanup Error:",
+                    cleanup_error
+                )
 
         flash("Assignment deleted successfully.", "success")
 
@@ -2722,6 +2748,84 @@ def student_assignments():
     )
 
 
+# ==========================================
+# STUDENT - DOWNLOAD ASSIGNMENT ATTACHMENT
+# ==========================================
+
+@auth.route(
+    "/student/assignments/attachment/<int:assignment_id>"
+)
+@role_required("student")
+def download_assignment_attachment(assignment_id):
+
+    connection = get_db_connection()
+
+    if connection is None:
+        flash("Database connection failed.", "danger")
+        return redirect(url_for("auth.student_assignments"))
+
+    cursor = None
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT a.attachment
+
+            FROM assignments a
+
+            JOIN students st
+                ON st.user_id = %s
+
+            WHERE a.assignment_id = %s
+              AND a.status = 'published'
+              AND (
+                    a.class_id = st.class_id
+
+                    OR EXISTS (
+                        SELECT 1
+                        FROM enrollments e
+                        WHERE e.student_id = st.student_id
+                          AND e.class_id = a.class_id
+                    )
+              )
+
+            LIMIT 1
+        """, (current_user.id, assignment_id))
+
+        assignment = cursor.fetchone()
+
+        if not assignment or not assignment["attachment"]:
+            abort(404)
+
+        attachment = assignment["attachment"]
+
+        if is_cloudinary_file(attachment):
+            return redirect(
+                get_cloudinary_download_url(attachment)
+            )
+
+        # Support attachments uploaded before Cloudinary migration.
+        return send_from_directory(
+            os.path.join(
+                current_app.config["UPLOAD_FOLDER"],
+                "assignments"
+            ),
+            attachment,
+            as_attachment=True
+        )
+
+    except Exception as error:
+        print("Assignment Attachment Download Error:", error)
+        raise
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        connection.close()
+
+
 
 # ==========================================
 # STUDENT - SUBMIT ASSIGNMENT
@@ -2742,6 +2846,7 @@ def submit_assignment(assignment_id):
 
     cursor = None
     saved_path = None
+    new_cloudinary_file = None
 
     try:
         cursor = connection.cursor(dictionary=True)
@@ -2846,21 +2951,13 @@ def submit_assignment(assignment_id):
                     flash("This file type is not allowed.", "danger")
 
                 else:
-                    upload_folder = os.path.join(
-                        current_app.config["UPLOAD_FOLDER"],
-                        "submissions"
-                    )
-                    os.makedirs(upload_folder, exist_ok=True)
-
-                    stored_name = (
-                        f"{uuid.uuid4().hex}_{original_name}"
-                    )
-                    saved_path = os.path.join(
-                        upload_folder,
-                        stored_name
+                    new_cloudinary_file = upload_to_cloudinary(
+                    uploaded_file,
+                    "submissions"
                     )
 
-                    uploaded_file.save(saved_path)
+                    stored_name = new_cloudinary_file
+
 
                     submission_status = (
                         "late"
@@ -2927,7 +3024,6 @@ def submit_assignment(assignment_id):
                         # Notify the teacher after the submission is safely saved.
                         # A notification failure must not undo a successful submission.
                         teacher_user_id = assignment.get("teacher_user_id")
-
                         if teacher_user_id:
                             try:
                                 notification_title = (
@@ -3008,11 +3104,22 @@ def submit_assignment(assignment_id):
                     except Exception:
                         connection.rollback()
 
+                        if new_cloudinary_file:
+                            try:
+                                delete_cloudinary_file(new_cloudinary_file)
+                            except Exception as cleanup_error:
+                                print(
+                                    "Cloudinary Submission Cleanup Error:",
+                                    cleanup_error
+                                )
+
                         if saved_path and os.path.exists(saved_path):
                             os.remove(saved_path)
 
                         saved_path = None
+                        new_cloudinary_file = None
                         raise
+
 
         return render_template(
             "student/submit_assignment.html",
@@ -3020,9 +3127,22 @@ def submit_assignment(assignment_id):
             assignment=assignment,
             existing_submission=existing_submission
         )
-
     except Exception as error:
         connection.rollback()
+
+        # Clean up an uploaded file if processing failed
+        # before the database transaction was completed.
+        if new_cloudinary_file:
+            try:
+                delete_cloudinary_file(new_cloudinary_file)
+            except Exception as cleanup_error:
+                print(
+                    "Cloudinary Submission Cleanup Error:",
+                    cleanup_error
+                )
+
+            new_cloudinary_file = None
+
         print("Assignment Submission Error:", error)
         flash("Unable to process your submission.", "danger")
         return redirect(url_for("auth.student_assignments"))
@@ -3198,6 +3318,12 @@ def download_own_submission(submission_id):
     if not submission:
         abort(404)
 
+    stored_file = submission["stored_file"]
+
+    if is_cloudinary_file(stored_file):
+        return redirect(get_cloudinary_download_url(stored_file))
+
+    # Legacy local-file fallback
     upload_folder = os.path.join(
         current_app.config["UPLOAD_FOLDER"],
         "submissions"
@@ -3205,10 +3331,11 @@ def download_own_submission(submission_id):
 
     return send_from_directory(
         upload_folder,
-        submission["stored_file"],
+        stored_file,
         as_attachment=True,
         download_name=submission["file_name"]
     )
+
 
 
 # ==========================================
@@ -3263,6 +3390,12 @@ def download_previous_submission(history_id):
     if not previous_version:
         abort(404)
 
+    stored_file = previous_version["stored_file"]
+
+    if is_cloudinary_file(stored_file):
+        return redirect(get_cloudinary_download_url(stored_file))
+
+    # Legacy local-file fallback
     upload_folder = os.path.join(
         current_app.config["UPLOAD_FOLDER"],
         "submissions"
@@ -3270,10 +3403,11 @@ def download_previous_submission(history_id):
 
     return send_from_directory(
         upload_folder,
-        previous_version["stored_file"],
+        stored_file,
         as_attachment=True,
         download_name=previous_version["file_name"]
     )
+
 
 # ==========================================
 # TEACHER - VIEW STUDENT SUBMISSIONS
@@ -3416,6 +3550,13 @@ def download_student_submission(submission_id):
     if not submission:
         abort(404)
 
+    stored_file = submission["stored_file"]
+
+    if is_cloudinary_file(stored_file):
+        return redirect(get_cloudinary_download_url(stored_file))
+
+
+    # Legacy local-file fallback
     upload_folder = os.path.join(
         current_app.config["UPLOAD_FOLDER"],
         "submissions"
@@ -3423,7 +3564,7 @@ def download_student_submission(submission_id):
 
     return send_from_directory(
         upload_folder,
-        submission["stored_file"],
+        stored_file,
         as_attachment=True,
         download_name=submission["file_name"]
     )

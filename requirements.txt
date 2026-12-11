@@ -11,3 +11,4 @@ gunicorn
 certifi
 openpyxl
 reportlab
+cloudinary
