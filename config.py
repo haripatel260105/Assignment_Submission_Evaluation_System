@@ -26,6 +26,9 @@ class Config:
         "assignment_submission_system"
     )
 
+    # Database SSL settings
+    DB_SSL = os.getenv("DB_SSL", "False").lower() == "true"
+
     # File upload settings
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 

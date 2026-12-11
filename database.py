@@ -1,4 +1,4 @@
-
+import certifi
 import mysql.connector
 from mysql.connector import Error
 from config import Config
@@ -6,29 +6,37 @@ from config import Config
 
 def get_db_connection():
     try:
-        print("1. Attempting MySQL connection...", flush=True)
+        print("1. Attempting database connection...", flush=True)
 
-        connection = mysql.connector.connect(
-            host=Config.DB_HOST,
-            port=Config.DB_PORT,
-            user=Config.DB_USER,
-            password=Config.DB_PASSWORD,
-            database=Config.DB_NAME,
-            connection_timeout=5,
-            use_pure=True
-        )
+        connection_options = {
+            "host": Config.DB_HOST,
+            "port": Config.DB_PORT,
+            "user": Config.DB_USER,
+            "password": Config.DB_PASSWORD,
+            "database": Config.DB_NAME,
+            "connection_timeout": 15,
+            "use_pure": True
+        }
+
+        # Enable TLS for TiDB Cloud
+        if Config.DB_SSL:
+         connection_options["ssl_ca"] = certifi.where()
+         connection_options["ssl_verify_cert"] = True
+         connection_options["ssl_verify_identity"] = True
+
+        connection = mysql.connector.connect(**connection_options)
 
         print("2. Connection attempt completed.", flush=True)
 
         if connection.is_connected():
-            print("3. MySQL connected successfully.", flush=True)
+            print("3. Database connected successfully.", flush=True)
             return connection
 
         connection.close()
         return None
 
     except Error as e:
-        print("MySQL Connection Error:", e, flush=True)
+        print("Database Connection Error:", e, flush=True)
         return None
 
 
@@ -40,7 +48,7 @@ def test_db_connection():
     if connection is None:
         return {
             "status": "error",
-            "message": "MySQL connection failed!"
+            "message": "Database connection failed!"
         }
 
     cursor = None
@@ -64,7 +72,7 @@ def test_db_connection():
 
         return {
             "status": "success",
-            "message": "MySQL connection successful!",
+            "message": "Database connection successful!",
             "database": result["database_name"],
             "mysql_version": version["mysql_version"],
             "total_tables": table_result["total_tables"]
