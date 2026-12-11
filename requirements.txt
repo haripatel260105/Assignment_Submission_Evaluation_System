@@ -9,3 +9,4 @@ Flask-Login
 Pillow
 gunicorn
 certifi
+openpyxl
